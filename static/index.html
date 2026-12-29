@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StupidBot IQ Auto-Guard v1.0.0 — IQ Option Auto-Bot &amp; Backtest Lab</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.0.0" />
+  <script src="/static/vendor/echarts.min.js"></script>
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-area" id="brandHomeBtn" role="button" tabindex="0" title="StupidBot IQ Auto-Guard">
+        <img src="/brand/stupidbot-logo.svg" alt="StupidBot" class="brand-mark" />
+        <span class="brand-text">
+          <strong class="brand-name">StupidBot</strong>
+          <span class="brand-sep">/</span>
+          <span class="brand-product">IQ Auto-Guard</span>
+          <span class="brand-version" aria-label="Version">v1.0.0</span>
+        </span>
+      </div>
+
+      <nav class="main-nav" aria-label="Main Navigation">
+        <button class="nav-tab active" data-tab="bot" type="button">
+          <span class="nav-label-full" data-i18n="nav_bot">บอทเทรดอัตโนมัติ + SL/TP</span>
+          <span class="nav-label-short" data-i18n="nav_bot_short">Auto-Bot</span>
+        </button>
+        <button class="nav-tab" data-tab="backtest" type="button">
+          <span class="nav-label-full" data-i18n="nav_backtest">ทดสอบกลยุทธ์จริง</span>
+          <span class="nav-label-short" data-i18n="nav_backtest_short">Backtest</span>
+        </button>
+        <button class="nav-tab" data-tab="math" type="button">
+          <span class="nav-label-full" data-i18n="nav_math">คณิตศาสตร์ Payout &amp; เสี่ยง</span>
+          <span class="nav-label-short" data-i18n="nav_math_short">Math Lab</span>
+        </button>
+        <button class="nav-tab" data-tab="journal" type="button">
+          <span class="nav-label-full" data-i18n="nav_journal">ประวัติการเทรด &amp; บันทึก</span>
+          <span class="nav-label-short" data-i18n="nav_journal_short">Journal</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="status-pill" id="botModePill" title="Bot Connection & Run State">
+          <span class="status-dot" id="botStatusDot"></span>
+          <span id="botStatusText">DEMO · IDLE</span>
+        </div>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="th" type="button">TH</button>
+          <button class="lang-btn" data-lang="en" type="button">EN</button>
+        </div>
+        <button class="btn btn-ghost btn-icon" id="aboutBtn" type="button" title="About StupidBot IQ Auto-Guard" aria-label="About">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <main class="container">
+    <!-- ==================== TAB 1: AUTO-BOT & LIVE GUARD ==================== -->
+    <section class="tab-panel active" id="tab-bot">
+      <div class="panel-header-row">
+        <div>
+          <h1 class="page-title" data-i18n="bot_title">บอทเทรด IQ Option อัตโนมัติ พร้อมระบบตัด Stop Loss / Take Profit</h1>
+          <p class="page-subtitle" data-i18n="bot_sub">
+            ใช้งานได้ทันทีในโหมด Demo Live Sim ($10,000) จากกราฟจริงไม่ต้องล็อกอิน หรือเชื่อมบัญชี IQ Option จริง (เริ่มต้น PRACTICE อัตโนมัติ)
+          </p>
+        </div>
+        <div class="header-controls">
+          <button class="btn btn-primary btn-sm" id="btnStartBot" type="button" data-i18n="btn_start_bot">เริ่มรัน Auto-Bot</button>
+          <button class="btn btn-danger btn-sm" id="btnEmergencyStop" type="button" data-i18n="btn_emergency_stop">หยุดฉุกเฉิน STOP</button>
+          <button class="btn btn-outline btn-sm" id="btnStepOnce" type="button" data-i18n="btn_step_once">จำลอง 1 รอบสัญญาณจริง</button>
+          <button class="btn btn-outline btn-sm" id="btnResetDaily" type="button" data-i18n="btn_reset_daily">รีเซ็ต SL/TP วันนี้</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Halt / Celebration Banner -->
+      <div class="guard-banner hidden" id="guardAlertBanner" role="alert">
+        <div>
+          <p class="guard-banner-title" id="guardBannerTitle">—</p>
+          <p class="guard-banner-sub" id="guardBannerSub">—</p>
+        </div>
+        <button class="btn btn-outline btn-sm" id="guardBannerResetBtn" type="button" data-i18n="btn_reset_daily">รีเซ็ต SL/TP วันนี้</button>
+      </div>
+
+      <!-- Live Status KPIs -->
+      <div class="kpi-grid-4">
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="kpi_balance">ยอดเงินบัญชี &amp; โหมด</div>
+          <div class="kpi-value num" id="kpiBalance">$10,000.00</div>
+          <div class="kpi-sub" id="kpiModeSub">DEMO SIM (Zero Login)</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="kpi_daily_pnl">กำไร/ขาดทุนวันนี้ (Daily PnL)</div>
+          <div class="kpi-value num" id="kpiDailyPnl">$0.00</div>
+          <div class="kpi-sub num" id="kpiSlTpTarget">TP +$50 / SL -$30</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="kpi_winrate">Win Rate รอบนี้ vs จุดคุ้มทุน</div>
+          <div class="kpi-value num" id="kpiWinRate">0.0%</div>
+          <div class="kpi-sub num" id="kpiRecordSub">0W · 0L · 0T | BE 53.76%</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="kpi_guard_status">แพ้ติดกัน &amp; Payout ปัจจุบัน</div>
+          <div class="kpi-value num" id="kpiConsecPayout">0 / 3 · 86%</div>
+          <div class="kpi-sub" id="kpiGateSub">Payout Gate OK (&gt;= 80%)</div>
+        </div>
+      </div>
+
+      <!-- Top Controls: Connection Panel + Strategy & Hard Risk Guard -->
+      <div class="split-bot-top">
+        <!-- Left: Connection Panel -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="conn_title">โหมดเชื่อมต่อ (Connection)</h2>
+            <span class="pill pill-orange" id="connAccountBadge">DEMO SIM</span>
+          </div>
+
+          <div class="segmented-group full-width" id="connModeTabs" role="group">
+            <button class="seg-btn active" data-conn="demo" type="button" data-i18n="conn_demo">Demo Live Sim</button>
+            <button class="seg-btn" data-conn="iq" type="button" data-i18n="conn_iq">IQ Option Account</button>
+          </div>
+
+          <!-- Demo Info Pane -->
+          <div id="connDemoPane" style="margin-top: 12px;">
+            <div class="info-callout" data-i18n="conn_demo_desc">
+              ดึงแท่งเทียนจริงแบบเรียลไทม์จาก Binance Public API (EUR/USD, BTC, ETH, SOL, Gold, XRP) จำลอง Payout 82%–86% และพอร์ตฝึกซ้อม $10,000 โดยไม่ต้องใส่รหัสผ่าน
+            </div>
+            <div class="form-grid-2" style="margin-top: 10px;">
+              <div class="form-group">
+                <label class="form-label" for="demoPayoutOverride" data-i18n="label_demo_payout">ทดสอบจำลอง Payout (%)</label>
+                <input class="form-input num" id="demoPayoutOverride" type="number" min="50" max="98" step="1" placeholder="Auto (82–86%)" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">&nbsp;</label>
+                <button class="btn btn-outline full-btn" id="btnResetDemoBal" type="button" data-i18n="btn_reset_bal">รีเซ็ตทุน Demo $10k</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real IQ Option Login Pane -->
+          <div id="connIqPane" class="hidden" style="margin-top: 12px;">
+            <div class="info-callout" data-i18n="conn_iq_note">
+              เชื่อมต่อตรงผ่าน IQ Option Auth/WebSocket · รหัสผ่านอยู่ในหน่วยความจำชั่วคราวเท่านั้น ไม่บันทึกลงไฟล์หรือ SQLite และเริ่มที่บัญชี PRACTICE อัตโนมัติทุกครั้ง
+            </div>
+
+            <div id="iqLoginForm">
+              <div class="form-group" style="margin-top: 10px;">
+                <label class="form-label" for="iqEmail">IQ Option Email</label>
+                <input class="form-input" id="iqEmail" type="email" autocomplete="username" placeholder="you@example.com" />
+              </div>
+              <div class="form-group" style="margin-top: 8px;">
+                <label class="form-label" for="iqPassword" data-i18n="label_password">รหัสผ่าน (ไม่บันทึกลงดิสก์)</label>
+                <input class="form-input" id="iqPassword" type="password" autocomplete="current-password" placeholder="••••••••" />
+              </div>
+              <div class="form-actions-row">
+                <button class="btn btn-primary full-btn" id="btnIqConnect" type="button" data-i18n="btn_iq_login">เชื่อมต่อ IQ Option (PRACTICE Default)</button>
+              </div>
+              <div class="muted-note" id="iqLoginFeedback" style="margin-top: 8px;"></div>
+            </div>
+
+            <div id="iqConnectedBox" class="hidden">
+              <div class="account-switch-row">
+                <div>
+                  <strong id="iqConnectedEmail">—</strong>
+                  <span class="sub-val" id="iqAdapterLabel">Native WS · PRACTICE</span>
+                </div>
+                <button class="btn btn-danger-outline btn-xs" id="btnIqDisconnect" type="button" data-i18n="btn_disconnect">ตัดการเชื่อมต่อ</button>
+              </div>
+              <div class="form-actions-row">
+                <button class="btn btn-outline btn-sm" id="btnSwitchPractice" type="button">PRACTICE</button>
+                <button class="btn btn-danger-outline btn-sm" id="btnOpenRealModal" type="button" data-i18n="btn_switch_real">สลับไปบัญชี REAL (ต้องยืนยัน)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Strategy & Hard Risk Guard Settings -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="guard_cfg_title">ตั้งค่ากลยุทธ์ &amp; Hard Risk Guard (SL / TP / Circuit Breaker)</h2>
+            <span class="pill pill-safe" data-i18n="flat_stake_badge">Fixed Flat Stake · ไม่ทบไม้ Martingale</span>
+          </div>
+
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label class="form-label" for="cfgAsset" data-i18n="label_asset">สินทรัพย์ (Asset)</label>
+              <select class="form-input" id="cfgAsset"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfgStrategy" data-i18n="label_strategy">กลยุทธ์อัตโนมัติ</label>
+              <select class="form-input" id="cfgStrategy">
+                <option value="trend_pullback">1. EMA 20/50 Pullback (Rec.)</option>
+                <option value="bb_rsi_adx">2. BB + RSI + ADX (&lt;25)</option>
+                <option value="confluence_guard">3. Dual Confluence Guard</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfgExpiry" data-i18n="label_expiry">ระยะหมดอายุ (Expiry)</label>
+              <select class="form-input num" id="cfgExpiry">
+                <option value="1">1 นาที (1m Turbo)</option>
+                <option value="5" selected>5 นาที (5m Recommended)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfgStake" data-i18n="label_stake">ขนาดไม้คงที่ ($1–$500)</label>
+              <input class="form-input num" id="cfgStake" type="number" min="1" max="500" step="1" value="10" />
+            </div>
+          </div>
+
+          <div class="form-grid-4" style="margin-top: 10px;">
+            <div class="form-group">
+              <label class="form-label" for="cfgDailyTp" data-i18n="label_daily_tp">Daily Take Profit ($)</label>
+              <input class="form-input num" id="cfgDailyTp" type="number" min="5" max="50000" step="5" value="50" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfgDailySl" data-i18n="label_daily_sl">Daily Stop Loss ($)</label>
+              <input class="form-input num" id="cfgDailySl" type="number" min="5" max="50000" step="5" value="30" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfgMaxConsec" data-i18n="label_max_consec">หยุดเมื่อแพ้ติดกัน (ไม้)</label>
+              <input class="form-input num" id="cfgMaxConsec" type="number" min="1" max="10" step="1" value="3" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfgMinPayout" data-i18n="label_min_payout">Min Payout Gate (%)</label>
+              <input class="form-input num" id="cfgMinPayout" type="number" min="60" max="95" step="1" value="80" />
+            </div>
+          </div>
+
+          <div class="form-actions-row">
+            <div class="form-group" style="width: 150px;">
+              <label class="form-label" for="cfgCooldown" data-i18n="label_cooldown">Cooldown พักไม้ (นาที)</label>
+              <input class="form-input num" id="cfgCooldown" type="number" min="1" max="15" step="1" value="2" />
+            </div>
+            <button class="btn btn-primary" id="btnSaveConfig" type="button" style="margin-top: 18px;" data-i18n="btn_apply_cfg">บันทึกตั้งค่า Guard</button>
+            <span class="muted-note" id="cfgAntiMartingaleNote" style="margin-top: 18px;" data-i18n="anti_martingale_short">
+              ใช้เงินคงที่ต่อไม้ (แนะนำ 1% ของพอร์ต) ห้ามทบไม้ Martingale ที่เสี่ยงล้างพอร์ต
+            </span>
+          </div>
+
+          <!-- Transparent Strategy Explanation Box -->
+          <div class="strategy-explain-box" id="strategyExplainBox">
+            <p class="strategy-explain-title" id="stratExplainTitle">EMA 20/50 Trend Pullback + RSI + แท่งเทียนยืนยัน (แนะนำ)</p>
+            <p class="strategy-explain-desc" id="stratExplainDesc">—</p>
+            <ul class="strategy-rules" id="stratExplainRules"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Charts: Price + EMA/BB Signal Chart & Daily SL/TP Gauge -->
+      <div class="charts-grid-live">
+        <div class="card chart-card">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="chart_live_title">กราฟราคาสด + EMA 20/50 + Bollinger Bands &amp; จุดสัญญาณ CALL/PUT</h2>
+            <span class="source-tag num" id="liveMarketTag">—</span>
+          </div>
+          <div class="signal-strip">
+            <div>
+              <span class="pill pill-neutral" id="liveSignalPill">WAIT</span>
+              <span class="muted-note" id="liveSignalReason" style="margin-left: 8px;">—</span>
+            </div>
+            <div class="signal-indicators num" id="liveIndicatorsRow">
+              <span>EMA20: <strong>—</strong></span>
+              <span>EMA50: <strong>—</strong></span>
+              <span>RSI(14): <strong>—</strong></span>
+              <span>ADX(14): <strong>—</strong></span>
+            </div>
+          </div>
+          <div class="chart-box chart-tall" id="chartLiveSignal"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="chart_gauge_title">มาตรวัด Daily Stop Loss / Take Profit Guard</h2>
+            <span class="muted-note num" id="gaugeMetaTag">-$30 ↔ +$50</span>
+          </div>
+          <div class="chart-box chart-gauge" id="chartDailyGauge"></div>
+          <div class="divider"></div>
+          <div class="card-head" style="margin-bottom: 8px;">
+            <h3 class="card-title" style="font-size: 13px;" data-i18n="feed_title">บันทึกการทำงาน Auto-Guard ล่าสุด</h3>
+            <span class="muted-note" id="pendingTradeMeta"></span>
+          </div>
+          <div class="event-feed" id="botEventFeed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: STRATEGY BACKTEST LAB ==================== -->
+    <section class="tab-panel" id="tab-backtest">
+      <div class="panel-header-row">
+        <div>
+          <h1 class="page-title" data-i18n="bt_title">ห้องทดลอง Backtest กลยุทธ์บนแท่งเทียนจริง (Zero-Lookahead)</h1>
+          <p class="page-subtitle" data-i18n="bt_sub">
+            ทดสอบย้อนหลัง 500–1,000 แท่งจริง เทียบ 3 กลยุทธ์หลัก vs ไม่ตั้ง SL vs Random 50/50 และพิสูจน์การล้างพอร์ตของ Martingale 2.2x
+          </p>
+        </div>
+        <div class="header-controls">
+          <span class="source-tag" id="btSourceTag">—</span>
+        </div>
+      </div>
+
+      <!-- Backtest Controls -->
+      <div class="card">
+        <div class="bt-form-grid">
+          <div class="form-group">
+            <label class="form-label" for="btAsset" data-i18n="label_asset">สินทรัพย์</label>
+            <select class="form-input" id="btAsset"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="btInterval">Timeframe</label>
+            <select class="form-input num" id="btInterval">
+              <option value="5m" selected>5m</option>
+              <option value="15m">15m</option>
+              <option value="1m">1m</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="btCandles" data-i18n="label_candles">จำนวนแท่ง</label>
+            <select class="form-input num" id="btCandles">
+              <option value="500">500</option>
+              <option value="750" selected>750</option>
+              <option value="1000">1,000</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="btStrategy" data-i18n="label_strategy">กลยุทธ์หลัก</label>
+            <select class="form-input" id="btStrategy">
+              <option value="trend_pullback">EMA 20/50 Trend Pullback</option>
+              <option value="bb_rsi_adx">BB(20,2) + RSI + ADX(&lt;25)</option>
+              <option value="confluence_guard">Dual Confluence Guard</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="btPayout">Payout (%)</label>
+            <input class="form-input num" id="btPayout" type="number" min="50" max="98" step="1" value="85" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="btStake">Stake ($)</label>
+            <input class="form-input num" id="btStake" type="number" min="1" max="500" step="1" value="10" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="btDailyTp">Daily TP ($)</label>
+            <input class="form-input num" id="btDailyTp" type="number" min="5" max="50000" step="5" value="50" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="btDailySl">Daily SL ($)</label>
+            <input class="form-input num" id="btDailySl" type="number" min="5" max="50000" step="5" value="30" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="btMaxConsec">Max Loss</label>
+            <input class="form-input num" id="btMaxConsec" type="number" min="1" max="10" step="1" value="3" />
+          </div>
+          <div class="form-group bt-submit-group">
+            <label class="form-label">&nbsp;</label>
+            <button class="btn btn-primary full-btn" id="btRunBtn" type="button" data-i18n="btn_run_bt">รัน Backtest</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backtest Headline KPIs -->
+      <div class="kpi-grid-4">
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="bt_kpi_pnl">กำไร/ขาดทุนสุทธิ (Auto-Guard)</div>
+          <div class="kpi-value num" id="btNetPnl">—</div>
+          <div class="kpi-sub num" id="btFinalEq">—</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="bt_kpi_wr">Win Rate vs จุดคุ้มทุน</div>
+          <div class="kpi-value num" id="btWinRate">—%</div>
+          <div class="kpi-sub num" id="btEdgeSub">—</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="bt_kpi_dd">Max Drawdown &amp; Profit Factor</div>
+          <div class="kpi-value num" id="btMaxDd">—%</div>
+          <div class="kpi-sub num" id="btPfSub">—</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="bt_kpi_guard">วันที่ Auto-Guard ตัดหยุดให้</div>
+          <div class="kpi-value num" id="btGuardHalts">—</div>
+          <div class="kpi-sub num" id="btMartStatus">—</div>
+        </div>
+      </div>
+
+      <!-- Chart 1: Cumulative Equity Curve -->
+      <div class="card chart-card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="chart_bt_eq_title">เส้นพอร์ตสะสม: Auto-Guard vs ไม่ตั้ง SL (No-SL) vs Random 50/50</h2>
+          <span class="muted-note num" id="btDateRangeMeta">—</span>
+        </div>
+        <div class="chart-box chart-tall" id="chartBtEquity"></div>
+      </div>
+
+      <!-- Chart 2 & Chart 3: Strategy Grouped Bar + Win/Loss/Tie Donut -->
+      <div class="charts-grid-heatmap-donut">
+        <div class="card chart-card">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="chart_bt_bar_title">เปรียบเทียบ Win Rate (%) และ Net ROI (%) ทุกกลยุทธ์</h2>
+            <span class="muted-note" data-i18n="chart_bt_bar_note">เทียบข้อมูลแท่งเทียนชุดเดียวกัน 100%</span>
+          </div>
+          <div class="chart-box chart-heatmap" id="chartBtStrategyBar"></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="chart_bt_donut_title">สัดส่วนผลลัพธ์ WIN / LOSS / TIE</h2>
+            <span class="muted-note num" id="btTradesCountTag">—</span>
+          </div>
+          <div class="chart-box chart-heatmap" id="chartBtDonut"></div>
+        </div>
+      </div>
+
+      <!-- Chart 4: Hourly Win-Rate Heatmap (UTC+7) -->
+      <div class="card chart-card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="chart_bt_hm_title">Heatmap อัตราชนะรายชั่วโมง เวลาไทย (UTC+7 · 00:00–23:00 ICT)</h2>
+          <span class="muted-note" data-i18n="chart_bt_hm_note">เขียว: สูงกว่าจุดคุ้มทุน · แดง: ต่ำกว่าจุดคุ้มทุน · เทา: ไม่มีสัญญาณ</span>
+        </div>
+        <div class="chart-box chart-heatmap" id="chartBtHeatmap"></div>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="card table-card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="bt_table_title">ตารางเปรียบเทียบผลลัพธ์ทุกกลยุทธ์ + Martingale 2.2x</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="th_strategy">กลยุทธ์</th>
+                <th class="num-col" data-i18n="th_trades">จำนวนไม้</th>
+                <th class="num-col">W / L / T</th>
+                <th class="num-col">Win Rate</th>
+                <th class="num-col" data-i18n="th_final_eq">พอร์ตสุดท้าย</th>
+                <th class="num-col" data-i18n="th_net_pnl">กำไร/ขาดทุนสุทธิ</th>
+                <th class="num-col">Net ROI</th>
+                <th class="num-col">Max DD</th>
+                <th data-i18n="th_status">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="btCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: BREAK-EVEN & MARTINGALE MATH LAB ==================== -->
+    <section class="tab-panel" id="tab-math">
+      <div class="panel-header-row">
+        <div>
+          <h1 class="page-title" data-i18n="math_title">ห้องแล็บคณิตศาสตร์ Payout, Break-Even และกับดัก Martingale</h1>
+          <p class="page-subtitle" data-i18n="math_sub">
+            คำนวณ Win Rate ขั้นต่ำเพื่อไม่ขาดทุน (1 / (1 + Payout)) และพิสูจน์ว่าทำไมการทบไม้ Martingale จึงล้างพอร์ตเร็วกว่าที่คิด
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Math Controls -->
+      <div class="card">
+        <div class="math-form-grid">
+          <div class="form-group">
+            <label class="form-label" for="mathPayout">Broker Payout (<span id="mathPayoutVal">85</span>%)</label>
+            <input class="form-range" id="mathPayout" type="range" min="65" max="95" step="1" value="85" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mathWinRate" data-i18n="label_assumed_wr">Win Rate ของคุณ (%)</label>
+            <input class="form-input num" id="mathWinRate" type="number" min="30" max="85" step="0.5" value="57" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mathCapital" data-i18n="label_capital">เงินทุนตั้งต้น ($)</label>
+            <input class="form-input num" id="mathCapital" type="number" min="50" max="1000000" step="100" value="1000" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mathStake" data-i18n="label_base_stake">ไม้เริ่มต้น ($)</label>
+            <input class="form-input num" id="mathStake" type="number" min="1" max="5000" step="1" value="10" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mathMult" data-i18n="label_mart_mult">ตัวคูณ Martingale</label>
+            <select class="form-input num" id="mathMult">
+              <option value="2.0">2.0x (Classic)</option>
+              <option value="2.2" selected>2.2x (85%)</option>
+              <option value="2.5">2.5x (High)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mathStreak" data-i18n="label_streak">แพ้ติดกัน (ไม้)</label>
+            <input class="form-input num" id="mathStreak" type="number" min="1" max="10" step="1" value="6" />
+          </div>
+          <div class="form-group math-submit-group">
+            <label class="form-label">&nbsp;</label>
+            <button class="btn btn-primary full-btn" id="mathCalcBtn" type="button" data-i18n="btn_calc_math">คำนวณ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verdict / Anti-Martingale Warning -->
+      <div class="safety-callout" id="mathVerdictBox">
+        <strong data-i18n="anti_mart_title">คำเตือนคณิตศาสตร์ Anti-Martingale:</strong>
+        <span id="mathVerdictText">—</span>
+      </div>
+
+      <!-- 4 Math KPIs -->
+      <div class="kpi-grid-4">
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="math_kpi_be">Win Rate จุดคุ้มทุน (Break-Even)</div>
+          <div class="kpi-value num accent-text" id="mathBeWr">54.05%</div>
+          <div class="kpi-sub num" id="mathRandomEv">สุ่ม 50/50 ขาดทุน -7.50%/ไม้</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="math_kpi_ev">ค่าคาดหวัง (EV ต่อไม้ / 100 ไม้)</div>
+          <div class="kpi-value num" id="mathEvTrade">—</div>
+          <div class="kpi-sub num" id="mathEv100">—</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="math_kpi_blowup">Martingale พอร์ตแตกที่ไม้แพ้ติดกัน</div>
+          <div class="kpi-value num neg-text" id="mathBlowupStep">—</div>
+          <div class="kpi-sub num" id="mathBlowupProb">—</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="math_kpi_flat">Flat Stake เมื่อแพ้ติดกันเท่ากัน</div>
+          <div class="kpi-value num pos-text" id="mathFlatSurvive">—</div>
+          <div class="kpi-sub num" id="mathFlatDd">—</div>
+        </div>
+      </div>
+
+      <!-- 2 Math Charts Side-by-Side -->
+      <div class="charts-grid-2">
+        <div class="card chart-card">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="chart_math_be_title">เส้นจุดคุ้มทุน Break-Even Win Rate ตามระดับ Payout (65%–95%)</h2>
+            <span class="muted-note num" id="mathRecoveryTag">Recovery 2.18x</span>
+          </div>
+          <div class="chart-box" id="chartMathBreakEven"></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="chart_math_mart_title">Flat Stake vs Martingale: ทุนสะสมที่ต้องใช้เมื่อแพ้ติดกัน 1–8 ไม้</h2>
+            <span class="muted-note num" id="mathCapLineTag">Capital $1,000</span>
+          </div>
+          <div class="chart-box" id="chartMathMartingale"></div>
+        </div>
+      </div>
+
+      <!-- Step-by-Step Escalation Table -->
+      <div class="card table-card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="math_table_title">ตารางเปรียบเทียบ Flat Stake vs Martingale ทีละไม้ (1–10 ไม้แพ้ติดกัน)</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="th_step">แพ้ติดกัน</th>
+                <th class="num-col">Flat Stake</th>
+                <th class="num-col" data-i18n="th_flat_cum">Flat ขาดทุนสะสม</th>
+                <th class="num-col">Flat DD%</th>
+                <th class="num-col">Martingale ไม้นี้</th>
+                <th class="num-col" data-i18n="th_mart_cum">Martingale ทุนสะสม</th>
+                <th class="num-col" data-i18n="th_streak_prob">โอกาสเจอใน 100 ไม้</th>
+                <th data-i18n="th_status">สถานะพอร์ต</th>
+              </tr>
+            </thead>
+            <tbody id="mathTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: TRADE JOURNAL & EXPORT ==================== -->
+    <section class="tab-panel" id="tab-journal">
+      <div class="panel-header-row">
+        <div>
+          <h1 class="page-title" data-i18n="j_title">สมุดบันทึกประวัติการเทรดถาวร (SQLite Trade Journal)</h1>
+          <p class="page-subtitle" data-i18n="j_sub">
+            บันทึกทุกไม้ลงฐานข้อมูล SQLite ข้างไฟล์โปรแกรม พร้อมตัวกรองกลยุทธ์/ผลลัพธ์ และส่งออก CSV (ป้องกัน Formula Injection) / JSON
+          </p>
+        </div>
+        <div class="header-controls">
+          <button class="btn btn-outline btn-sm" id="jRefreshBtn" type="button" data-i18n="btn_refresh">รีเฟรช</button>
+          <a class="btn btn-primary btn-sm" id="jCsvLink" href="/api/export/trades.csv" download>Export CSV</a>
+          <a class="btn btn-outline btn-sm" href="/api/export/trades.json" download>Export JSON</a>
+        </div>
+      </div>
+
+      <!-- Journal Summary KPIs -->
+      <div class="kpi-grid-4">
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="j_kpi_total">จำนวนไม้ทั้งหมด</div>
+          <div class="kpi-value num" id="jTotalTrades">0</div>
+          <div class="kpi-sub num" id="jWltSub">0W · 0L · 0T</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="j_kpi_wr">Win Rate รวม</div>
+          <div class="kpi-value num" id="jWinRate">0.0%</div>
+          <div class="kpi-sub num" id="jAvgPayout">Avg Payout 85.0% · BE 54.05%</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="j_kpi_pnl">กำไร/ขาดทุนสะสม (Net PnL)</div>
+          <div class="kpi-value num" id="jTotalPnl">$0.00</div>
+          <div class="kpi-sub num" id="jProfitFactor">Profit Factor 0.00</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label" data-i18n="j_kpi_streak">สถิติชนะ / แพ้ติดกันสูงสุด</div>
+          <div class="kpi-value num" id="jStreaks">0W / 0L</div>
+          <div class="kpi-sub num" id="jTurnover">Turnover $0.00</div>
+        </div>
+      </div>
+
+      <!-- Filter Bar & Journal Table -->
+      <div class="card table-card">
+        <div class="table-toolbar">
+          <div class="toolbar-left">
+            <select class="form-input select-compact" id="jStrategyFilter">
+              <option value="all" data-i18n="filter_all_strat">ทุกกลยุทธ์</option>
+              <option value="trend_pullback">EMA 20/50 Trend Pullback</option>
+              <option value="bb_rsi_adx">BB + RSI + ADX</option>
+              <option value="confluence_guard">Confluence Guard</option>
+            </select>
+            <select class="form-input select-compact" id="jModeFilter">
+              <option value="all" data-i18n="filter_all_mode">ทุกโหมด</option>
+              <option value="demo_sim">Demo Live Sim</option>
+              <option value="iq_practice">IQ Practice</option>
+              <option value="iq_real">IQ Real</option>
+            </select>
+          </div>
+          <div class="toolbar-right">
+            <div class="segmented-group" id="jOutcomeFilter" role="group">
+              <button class="seg-btn active" data-out="ALL" type="button" data-i18n="filter_all">ทั้งหมด</button>
+              <button class="seg-btn" data-out="WIN" type="button">WIN</button>
+              <button class="seg-btn" data-out="LOSS" type="button">LOSS</button>
+              <button class="seg-btn" data-out="TIE" type="button">TIE</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="th_time">เวลา (ICT)</th>
+                <th data-i18n="th_mode">โหมด</th>
+                <th data-i18n="th_asset">สินทรัพย์</th>
+                <th data-i18n="th_strategy">กลยุทธ์</th>
+                <th data-i18n="th_dir">ทิศทาง</th>
+                <th class="num-col">Stake / Payout</th>
+                <th class="num-col">Entry → Exit</th>
+                <th data-i18n="th_outcome">ผลลัพธ์</th>
+                <th class="num-col">PnL / Daily</th>
+                <th data-i18n="th_reason">Guard / เหตุผล</th>
+                <th class="action-col" data-i18n="th_action">ลบ</th>
+              </tr>
+            </thead>
+            <tbody id="jTableBody">
+              <tr><td colspan="11" class="empty-cell">ยังไม่มีประวัติการเทรด — ลองกด "จำลอง 1 รอบสัญญาณจริง" ในแท็บ Auto-Bot</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="/brand/stupidbot-logo.svg" alt="StupidBot" class="footer-logo" />
+        <span><strong>Stupid Bot</strong> · @nutthawut10 · MIT License · v1.0.0</span>
+      </div>
+      <div class="footer-note" data-i18n="footer_disclaimer">
+        การเทรดออปชันมีความเสี่ยงสูงต่อเงินต้น ทดสอบในโหมด Demo/PRACTICE ก่อนเสมอ · ไม่ใช่คำแนะนำการลงทุน
+      </div>
+    </div>
+  </footer>
+
+  <!-- Explicit Typed Confirmation Modal for REAL IQ Option Account -->
+  <div class="modal-backdrop hidden" id="realConfirmModal" role="dialog" aria-modal="true" aria-labelledby="realModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title neg-text" id="realModalTitle" data-i18n="real_modal_title">ยืนยันการเปิดใช้งานบัญชีเงินจริง (REAL ACCOUNT)</h2>
+          <p class="modal-sub" data-i18n="real_modal_sub">ระบบป้องกันความปลอดภัยสองชั้นก่อนส่งคำสั่งซื้อขายด้วยเงินจริง</p>
+        </div>
+        <button class="btn btn-ghost btn-icon" id="realModalClose" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="safety-callout" style="margin-bottom: 12px;" data-i18n="real_modal_warn">
+          คำเตือน: บัญชี REAL ใช้เงินจริงในการเปิดออเดอร์บน IQ Option กรุณาตั้งค่า Daily Stop Loss, Max Consecutive Losses และขนาดไม้คงที่ (Flat Stake) ให้เรียบร้อยก่อนเสมอ
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="realConfirmInput" data-i18n="real_modal_label">
+            พิมพ์ข้อความยืนยันให้ตรงทุกตัวอักษร: <strong>ENABLE REAL ACCOUNT</strong>
+          </label>
+          <input class="form-input" id="realConfirmInput" type="text" autocomplete="off" placeholder="ENABLE REAL ACCOUNT" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline btn-sm" id="realModalCancel" type="button" data-i18n="btn_cancel">ยกเลิก (อยู่ PRACTICE ต่อ)</button>
+        <button class="btn btn-danger btn-sm" id="realModalConfirm" type="button" data-i18n="btn_confirm_real">ยืนยันสลับไปบัญชี REAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div class="modal-backdrop hidden" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-brand">
+          <img src="/brand/stupidbot-logo.svg" alt="StupidBot" class="modal-logo" />
+          <div>
+            <h2 class="modal-title" id="aboutModalTitle">StupidBot IQ Auto-Guard v1.0.0</h2>
+            <p class="modal-sub">IQ Option Auto-Bot, Hard SL/TP Guard &amp; Backtest Lab · MIT Open Source</p>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-icon" id="aboutCloseBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="about-callout" data-i18n="about_callout">
+          ทำงานทันทีในโหมด Demo Live Sim ($10,000) โดยไม่ต้องล็อกอิน และรองรับการเชื่อมต่อบัญชี IQ Option จริงโดยเริ่มต้นที่ PRACTICE เสมอ รหัสผ่านอยู่ในหน่วยความจำชั่วคราวและไม่บันทึกลงดิสก์
+        </div>
+        <ul class="about-list">
+          <li><strong>3 Beginner-Safe Strategies:</strong> EMA 20/50 Trend Pullback, BB(20,2)+RSI+ADX(&lt;25), and Dual Confluence Guard.</li>
+          <li><strong>Hard Risk Protection:</strong> Automatic Daily Take Profit, Daily Stop Loss, Max Consecutive Losses breaker, Min Payout Gate (&gt;= 80%), Flat Stake, and 1-Click Emergency STOP.</li>
+          <li><strong>Real Backtest &amp; Math Lab:</strong> Zero-lookahead 500–1,000 candle backtests, UTC+7 hourly heatmap, and exact Break-Even / Martingale blowup calculator.</li>
+          <li><strong>Localhost-Only Security:</strong> Strictly binds <code>127.0.0.1</code> (zero Firewall prompts) with SQLite persistence in <code>data/iq_autoguard.db</code>.</li>
+          <li><strong>Creator:</strong> Nutthawut Meekla — <code>Stupid Bot (@nutthawut10)</code> · <code>github.com/nutthawut10/stupidbot-iq-autoguard</code></li>
+        </ul>
+      </div>
+      <div class="modal-foot">
+        <span class="muted-note">Stupid Bot · @nutthawut10 · v1.0.0 · MIT</span>
+        <button class="btn btn-primary btn-sm" id="aboutOkBtn" type="button" data-i18n="btn_close">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=1.0.0"></script>
+</body>
+</html>
